@@ -205,7 +205,7 @@ To allow Databricks to read from and write to an external S3 bucket securely wit
 
 #### 6.4.2.2 Automated Setup via AWS CloudFormation Quick Start
 In the course walkthrough, connectivity is provisioned via Databricks Catalog Explorer:
-1. Navigate to **Catalog** \\(\rightarrow\\) **Connect** \\(\rightarrow\\) **External Locations** \\(\rightarrow\\) **Create External Location**.
+1. Navigate to **Catalog** $\rightarrow$ **Connect** $\rightarrow$ **External Locations** $\rightarrow$ **Create External Location**.
 2. Choose the **Quick Start** setup, enter the S3 bucket path, and generate a Databricks Personal Access Token (PAT) for setup authentication.
 3. Launch the **AWS CloudFormation** Quick Start template, paste the token, acknowledge IAM resource creation, and create the stack. CloudFormation automatically provisions the IAM role and trust relationship, registering the S3 bucket as an authorized External Location in Databricks.
 
@@ -223,16 +223,36 @@ flowchart TD
 #### 6.4.3.1 Direct SQL Reads Over Raw S3 CSV Files
 Once the External Location is registered, a Databricks SQL Warehouse or compute cluster can query the raw CSV directly from S3 in the SQL Editor by specifying the `csv` format, S3 URI, and `header` option. While useful for initial inspection, querying raw CSVs repeatedly lacks columnar compression, statistics, and ACID guarantees.
 
+```
+select * from csv.`s3://<S3 bucket name>/`
+with (header=true)
+```
+
+
 #### 6.4.3.2 Converting Raw CSV to an External Delta Table with Audit Metadata
 To establish a reliable Bronze-layer table, the raw CSV is materialized as an **external Delta table** inside `workspace.default.walmart_dataset` pointing to a designated S3 `LOCATION`. Following data engineering best practices, three ingestion audit metadata columns are appended alongside the business columns (`store`, `date`, `weekly_sales`, `holiday_flag`, `temperature`, `fuel_price`, `cpi`, `unemployment`):
 * `created_at`: Ingestion timestamp recording when the record entered the lakehouse.
 * `source_path`: Original source file path for lineage tracking.
 * `record_id`: Unique identifier per ingested record.
 
+```
+CREATE TABLE workspace.default.walmark_dataset
+USING DELTA
+LOCATION 's3://<s3 bucket name>/bronze'
+AS
+select *,
+       current_timestamp() as create_at,
+       input_file_name() as source_path,
+       uuid() as record_id 
+from csv.`s3://<s3 bucket name>/`
+with (header=true,inferSchema=true);
+```
+
+
 Inspecting the target S3 directory afterward confirms that Databricks automatically wrote **Apache Parquet** data files alongside the **`_delta_log/`** directory inside the specified external path.
 
 #### 6.4.3.3 Verifying Governance Metadata in Catalog Explorer
-Opening the table in **Catalog Explorer** (`workspace` \\(\rightarrow\\) `default` \\(\rightarrow\\) `walmart_dataset`) exposes Unity Catalog's unified governance features:
+Opening the table in **Catalog Explorer** (`workspace` $\rightarrow$ `default` $\rightarrow$ `walmart_dataset`) exposes Unity Catalog's unified governance features:
 * **Overview & AI Description:** Automated or manual table documentation.
 * **Schema & Sample Data:** Column types and live row previews.
 * **Permissions & Lineage:** Fine-grained access control and upstream/downstream data lineage.
