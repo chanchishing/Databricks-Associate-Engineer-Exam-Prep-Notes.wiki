@@ -223,7 +223,7 @@ flowchart TD
 #### 6.4.3.1 Direct SQL Reads Over Raw S3 CSV Files
 Once the External Location is registered, a Databricks SQL Warehouse or compute cluster can query the raw CSV directly from S3 in the SQL Editor by specifying the `csv` format, S3 URI, and `header` option. While useful for initial inspection, querying raw CSVs repeatedly lacks columnar compression, statistics, and ACID guarantees.
 
-```
+```sql
 select * from csv.`s3://<S3 bucket name>/`
 with (header=true)
 ```
@@ -235,7 +235,7 @@ To establish a reliable Bronze-layer table, the raw CSV is materialized as an **
 * `source_path`: Original source file path for lineage tracking.
 * `record_id`: Unique identifier per ingested record.
 
-```
+```sql
 CREATE TABLE workspace.default.walmark_dataset
 USING DELTA
 LOCATION 's3://<s3 bucket name>/bronze'
@@ -315,6 +315,36 @@ The Silver notebook transforms `walmart_dataset` into a refined Delta table name
 * **Format Standardization:** Parses and standardizes the `date` column into a proper date type.
 * **Derived Columns:** Extracts `year` and `month` columns from the standardized date to simplify time-series queries.
 * **Numeric Precision:** Rounds noisy floating-point columns (`cpi`, `temperature`, `unemployment`) for analytical consistency.
+
+```sql
+Create or Replace Table silver_walmart_sales
+using delta
+as
+select 
+    Store,
+    to_date(date,'yyyy-MM-dd') as Date,
+    Weekly_Sales,
+    Holiday_Flag,
+    Temperature,
+    Fuel_Price,
+    CPI,
+    Unemployment,
+    Year(to_date(date,'yyyy-MM-dd')) as Year,
+    Month(to_date(date,'yyyy-MM-dd')) as Month
+from workspace.default.walmark_dataset
+where Weekly_Sales is not null
+and Weekly_Sales >0;
+
+UPDATE silver_walmart_sales
+set
+    Weekly_Sales=round(Weekly_Sales,2),
+    Temperature=round(Temperature,2),
+    Fuel_Price=round(Fuel_Price,2),
+    CPI=round(CPI,2),
+    Unemployment=round(Unemployment,2);
+```
+
+
 
 #### 6.5.3.3 Gold Layer: Business Aggregations and Visualizations
 The Gold notebook queries `silver_walmart_sales` to build three analytics-ready Delta tables:
