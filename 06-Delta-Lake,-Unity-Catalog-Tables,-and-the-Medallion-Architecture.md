@@ -352,6 +352,36 @@ The Gold notebook queries `silver_walmart_sales` to build three analytics-ready 
 2. **`gold_holiday_impact`:** Calculates total and average `weekly_sales` grouped by `holiday_flag` (`1` = holiday week, `0` = non-holiday week) to quantify seasonal holiday lift.
 3. **`gold_monthly_sales`:** Sums `weekly_sales` grouped by `year` and `month` (ordered chronologically) to track longitudinal revenue trends.
 
+```sql
+Create or replace table gold_sales_by_store
+using delta
+as select
+    Store,
+    round(Sum(weekly_sales),2) as Total_Sales
+    from workspace.default.silver_walmart_sales
+    group by Store;
+
+Create or replace table gold_holiday_impact
+using delta
+as select
+    Holiday_Flag,
+    round(Sum(weekly_sales),2) as Total_Sales,
+    round(AVG(weekly_sales),2) as Avg_Weekly_Sales
+    from workspace.default.silver_walmart_sales
+    group by Holiday_flag;
+
+Create or replace table gold_monthly_sales
+using delta
+as select
+    Year,
+    Month,
+    round(Sum(weekly_sales),2) as Monthly_Sales
+    from workspace.default.silver_walmart_sales
+    group by year,month
+    order by year,month;
+
+```
+
 Using Databricks' built-in notebook **Visualization** editor on `gold_monthly_sales` (configured as a line chart with `month` on the x-axis, monthly sales on the y-axis, grouped by `year`, and y-axis zero-baseline disabled for clearer variance visibility), the pipeline reveals consistent seasonal peaks in **December** and lower sales in **January**—translating raw S3 CSV files into actionable inventory and promotional insights.
 
 Official verification path:
