@@ -307,7 +307,8 @@ flowchart TD
 ### 6.5.3 End-to-End Medallion Walkthrough (Walmart Sales Pipeline)
 
 #### 6.5.3.1 Bronze Layer: Raw S3 CSV Ingestion
-In the course project (`Project 1 - Medallion Project`), the Bronze notebook ingests the raw Walmart CSV from Amazon S3 into `workspace.default.walmart_dataset` as an external Delta table, preserving all raw columns (`store`, `date`, `weekly_sales`, `temperature`, `fuel_price`, `cpi`, `unemployment`, `holiday_flag`) alongside ingestion metadata without altering business values.
+In the course project (`Project 1 - Medallion Project`), the Bronze notebook ingests the raw Walmart CSV from Amazon S3 into `workspace.default.walmart_dataset` as an external Delta table, preserving all raw columns (`store`, `date`, `weekly_sales`, `temperature`, `fuel_price`, `cpi`, `unemployment`, `holiday_flag`) alongside ingestion metadata without altering business values. (see SQL in 6.4.3.2)
+
 
 #### 6.5.3.2 Silver Layer: Data Cleaning and Standardization
 The Silver notebook transforms `walmart_dataset` into a refined Delta table named `silver_walmart_sales` using Spark SQL:
